@@ -170,15 +170,8 @@ them back) and closes the file when everything has been applied."
 (use-package xref
   :ensure nil
   :config
-  (bind-key "<up>" #'xref-prev-line-quiet xref--xref-buffer-mode-map)
-  (bind-key "<down>" #'xref-next-line-quiet xref--xref-buffer-mode-map))
-
-(defun xref-next-line-quiet ()
-  (interactive)
-  (xref--search-property 'xref-item))
-(defun xref-prev-line-quiet ()
-  (interactive)
-  (xref--search-property 'xref-item t))
+  (bind-key "<up>" #'xref-prev-line-no-show xref--xref-buffer-mode-map)
+  (bind-key "<down>" #'xref-next-line-no-show xref--xref-buffer-mode-map))
 
 (use-package elec-pair
   :ensure nil)

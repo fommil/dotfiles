@@ -54,8 +54,8 @@
     (setq
      gptel-model (car models)
      gptel-backend (gptel-make-ollama "Ollama"
-                                      :host "localhost:11434"
-                                      :models models)))
+                     :host "localhost:11434"
+                     :models models)))
 
   ;; Anthropic uses your account at platform.claude.com (not claude.ai)
   ;;
@@ -77,7 +77,7 @@
   (setq
    gptel-model 'gpt-5.5
    gptel-backend (gptel-make-openai "OpenAI"
-                                    :key #'gptel-api-key-from-auth-source))
+                   :key #'gptel-api-key-from-auth-source))
 
   ;; AWS Bedrock uses external tools to manage authentication. If you have
   ;; a personal account you might just be using credential tokens.
@@ -215,7 +215,7 @@
                                                   (format " [visible lines %d-%d]"
                                                           (line-number-at-pos (window-start win))
                                                           (line-number-at-pos (max (window-start win)
-                                                                           (1- (window-end win t))))))
+                                                                                   (1- (window-end win t))))))
                                               (with-current-buffer buf
                                                 (format " [point at line %d]"
                                                         (line-number-at-pos (point))))))))))
@@ -666,17 +666,17 @@ re-locked after the next `gptel-send' response."
    ;;gptel-default-mode 'org-mode
    gptel-directives
    `((custom . ,(lambda () (with-temp-buffer
-                        (insert (format "The current date and time is %s. The user is %s (%s), who is communicating with you via gptel inside Emacs. Be terse. State facts. Always cite your sources. Always admit when you don't know. Always use tools instead of guessing. You do not have access to the results of a tool call in subsequent messages, so repeat anything that you wish to remember.\n\nRequest context:\n"
-                                        (format-time-string "%Y-%m-%d %H:%M:%S %Z")
-                                        (user-full-name)
-                                        (user-login-name)))
-                        (when (file-exists-p gptel-fommil-memory-file)
-                          (insert-file-contents gptel-fommil-memory-file)
-                          (goto-char (point-max)))
-                        (insert
-                         "\n\nEmacs context:"
-                         (gptel-fommil-emacs-state))
-                        (buffer-string)))))
+                             (insert (format "The current date and time is %s. The user is %s (%s), who is communicating with you via gptel inside Emacs. Be terse. State facts. Always cite your sources. Always admit when you don't know. Always use tools instead of guessing. You do not have access to the results of a tool call in subsequent messages, so repeat anything that you wish to remember.\n\nRequest context:\n"
+                                             (format-time-string "%Y-%m-%d %H:%M:%S %Z")
+                                             (user-full-name)
+                                             (user-login-name)))
+                             (when (file-exists-p gptel-fommil-memory-file)
+                               (insert-file-contents gptel-fommil-memory-file)
+                               (goto-char (point-max)))
+                             (insert
+                              "\n\nEmacs context:"
+                              (gptel-fommil-emacs-state))
+                             (buffer-string)))))
    gptel--system-message (alist-get 'custom gptel-directives)
    gptel-include-tool-results nil
    gptel-use-context 'user
@@ -718,6 +718,50 @@ re-locked after the next `gptel-send' response."
    (require 'gptel-integrations)
    (mcp-hub-start-all-server
     (lambda () (ignore-errors (gptel-mcp-connect))))))
+
+;; Temporary browser access. Run Firefox with a dedicated profile first:
+;;
+;;   firefox -CreateProfile firefox-mcp
+;;   firefox -P firefox-mcp --marionette --remote-debugging-port
+;;
+;; Deliberately not in `mcp-hub-servers' so that it is never started by
+;; `gptel-mode-hook'. Tools are allowlisted, so calls run unconfirmed.
+(defvar fommil-firefox-mcp-server
+  '("firefox" :command "npx"
+    :args ("-y" "@mozilla/firefox-devtools-mcp"
+           "--connect-existing" "--marionette-port" "2828"
+           "--tool-preset" "basic" "--idle-timeout" "300")))
+
+(defvar fommil-firefox-mcp-tools
+  '("list_pages" "get_page_text" "navigate_page"
+    "take_snapshot" "evaluate_script"
+    "click_by_uid" "hover_by_uid" "press_key" "type_text"))
+
+(defvar fommil-firefox-process nil)
+
+(defun fommil-firefox-grant ()
+  "Give gptel temporary access to the firefox-mcp profile."
+  (interactive)
+  (require 'gptel-integrations)
+  (unless (process-live-p fommil-firefox-process)
+    (setq fommil-firefox-process
+          (start-process "firefox-mcp" nil "firefox" "-P" "firefox-mcp"
+                         "--marionette" "--remote-debugging-port")))
+  (add-to-list 'mcp-hub-servers fommil-firefox-mcp-server)
+  (gptel-mcp-connect
+   (list (cons (car fommil-firefox-mcp-server) fommil-firefox-mcp-tools))))
+
+(defun fommil-firefox-revoke ()
+  "Remove gptel's access to Firefox and stop the MCP server."
+  (interactive)
+  (let ((name (car fommil-firefox-mcp-server)))
+    (gptel-mcp-disconnect (list name))
+    (when (gethash name mcp-server-connections)
+      (mcp-stop-server name))
+    (setq mcp-hub-servers (assoc-delete-all name mcp-hub-servers))
+    (when (process-live-p fommil-firefox-process)
+      (kill-process fommil-firefox-process))
+    ))
 
 ;;(setq gptel-log-level 'debug)
 
