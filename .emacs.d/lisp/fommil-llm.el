@@ -625,6 +625,8 @@ file path and checked by suffix."
       (put-text-property (point-min) end 'read-only t)
       (put-text-property (1- end) end 'rear-nonsticky '(read-only)))))
 (defun gptel-fommil--inhibit-read-only (orig-fn &rest args)
+  (when (and gptel-mode (not (use-region-p)))
+    (goto-char (point-max)))
   (let ((inhibit-read-only t))
     (apply orig-fn args)))
 (advice-add 'gptel-send :around #'gptel-fommil--inhibit-read-only)
@@ -734,7 +736,7 @@ re-locked after the next `gptel-send' response."
 
 (defvar fommil-firefox-mcp-tools
   '("list_pages" "get_page_text" "navigate_page"
-    "take_snapshot" "evaluate_script"
+    "take_snapshot" ;; "evaluate_script"
     "click_by_uid" "hover_by_uid" "press_key" "type_text"))
 
 (defvar fommil-firefox-process nil)
