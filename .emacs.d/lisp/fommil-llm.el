@@ -650,9 +650,9 @@ re-locked after the next `gptel-send' response."
 (add-hook 'gptel-mode-hook #'fommil-gptel--right-align-human)
 
 (use-package gptel
-  :ensure t
-  ;;:ensure nil
-  ;;:load-path "~/Projects/gptel"
+  ;;:ensure t
+  :ensure nil
+  :load-path "~/Projects/gptel"
   :config
   (require 'gptel-context)
 

@@ -232,6 +232,17 @@ it is opened immediately; when several exist the first invocation prompts
 for the kind, and repeated invocations cycle through them in table order." t)
 (autoload 'projectile-project-info "projectile" "\
 Display info for current project." t)
+(autoload 'projectile-find-changed-file "projectile" "\
+Jump to a file changed in the current project.
+
+That is everything git reports as staged, unstaged or untracked.  With a
+prefix ARG you are asked for a revision to compare against instead - a
+branch, say - and the candidates become everything that differs from it,
+which is the \"what did this branch touch\" list.
+
+Only git projects are supported.
+
+(fn &optional ARG)" t)
  (autoload 'projectile-find-implementation-or-test-other-window "projectile" nil t)
  (autoload 'projectile-find-implementation-or-test-other-frame "projectile" nil t)
 (autoload 'projectile-toggle-between-implementation-and-test "projectile" "\
@@ -269,6 +280,9 @@ This is `projectile-search' with the ag backend.
 With an optional prefix argument ARG SEARCH-TERM is interpreted as a
 regular expression.
 
+This command is obsolete: The Silver Searcher is no longer maintained.
+Use `projectile-ripgrep' or `projectile-search-review' instead.
+
 (fn SEARCH-TERM &optional ARG)" t)
 (autoload 'projectile-ripgrep "projectile" "\
 Run a ripgrep (rg) search with SEARCH-TERM in the project.
@@ -277,8 +291,9 @@ This is `projectile-search' with the ripgrep backend.
 With an optional prefix argument ARG SEARCH-TERM is interpreted as a
 regular expression.
 
-This command depends on the Emacs packages ripgrep or rg being
-installed to work.
+This command depends on the Emacs package rg being installed to work.
+The ripgrep package is still accepted in its place, but support for it
+is deprecated.
 
 (fn SEARCH-TERM &optional ARG)" t)
 (autoload 'projectile-run-command-in-root "projectile" "\
@@ -304,26 +319,31 @@ With a prefix ARG, start a fresh process instead of reusing an existing
 one.
 
 (fn &optional ARG)" t)
+ (autoload 'projectile-run-other-window "projectile" nil t)
 (autoload 'projectile-run-shell "projectile" "\
 Invoke `shell' in the project's root (the shell `projectile-run' backend).
 Use a prefix argument ARG to indicate creation of a new process instead.
 
 (fn &optional ARG)" t)
+ (autoload 'projectile-run-shell-other-window "projectile" nil t)
 (autoload 'projectile-run-eshell "projectile" "\
 Invoke `eshell' in the project's root (the eshell `projectile-run' backend).
 Use a prefix argument ARG to indicate creation of a new process instead.
 
 (fn &optional ARG)" t)
+ (autoload 'projectile-run-eshell-other-window "projectile" nil t)
 (autoload 'projectile-run-ielm "projectile" "\
 Invoke `ielm' in the project's root (the ielm `projectile-run' backend).
 Use a prefix argument ARG to indicate creation of a new process instead.
 
 (fn &optional ARG)" t)
+ (autoload 'projectile-run-ielm-other-window "projectile" nil t)
 (autoload 'projectile-run-term "projectile" "\
 Invoke `term' in the project's root (the term `projectile-run' backend).
 Use a prefix argument ARG to indicate creation of a new process instead.
 
 (fn &optional ARG)" t)
+ (autoload 'projectile-run-term-other-window "projectile" nil t)
 (autoload 'projectile-run-vterm "projectile" "\
 Invoke `vterm' in the project's root (the vterm `projectile-run' backend).
 Use a prefix argument ARG to indicate creation of a new process instead.
@@ -420,6 +440,14 @@ With a prefix argument ARG, prompt for which keywords to search for
 instead of using all of them.
 
 (fn &optional ARG)" t)
+(autoload 'projectile-todos-in-projects "projectile" "\
+Collect the TODO-style annotations of PROJECTS into the search reviewer.
+With ARG non-nil, prompt for which keywords to search for.  PROJECTS is a
+list of project roots, so one project and a whole group take the same
+path; see `projectile-search-in-projects' for what changes when there is
+more than one.
+
+(fn PROJECTS &optional ARG)")
 (autoload 'projectile-kill-buffers "projectile" "\
 Kill project buffers.
 
@@ -488,27 +516,6 @@ variable `compilation-read-command'.  You can force the prompt
 with a prefix ARG.
 
 (fn ARG)" t)
- (autoload 'projectile-configure-subproject "projectile" nil t)
- (autoload 'projectile-compile-subproject "projectile" nil t)
- (autoload 'projectile-test-subproject "projectile" nil t)
- (autoload 'projectile-install-subproject "projectile" nil t)
- (autoload 'projectile-package-subproject "projectile" nil t)
- (autoload 'projectile-run-subproject "projectile" nil t)
-(autoload 'projectile-run-test-at-point "projectile" "\
-Run the test around point, if any.
-
-The test is located by walking up the buffer's tree-sitter parse
-tree according to the rule for the buffer's major mode in
-`projectile-test-at-point-rules', which also determines the command
-used to run it.  Requires Emacs 29+ built with tree-sitter support
-and a tree-sitter major mode (e.g. `python-ts-mode').
-
-The command runs like `projectile-test-project' does (same working
-directory and buffer-saving behavior), but it is not recorded as the
-project's test command and doesn't touch the command history.  With
-a prefix ARG you can edit the command before it's run.
-
-(fn ARG)" t)
 (autoload 'projectile-install-project "projectile" "\
 Run project install command.
 
@@ -531,6 +538,27 @@ Run project run command.
 Normally you'll be prompted for a compilation command, unless
 variable `compilation-read-command'.  You can force the prompt
 with a prefix ARG.
+
+(fn ARG)" t)
+ (autoload 'projectile-configure-subproject "projectile" nil t)
+ (autoload 'projectile-compile-subproject "projectile" nil t)
+ (autoload 'projectile-test-subproject "projectile" nil t)
+ (autoload 'projectile-install-subproject "projectile" nil t)
+ (autoload 'projectile-package-subproject "projectile" nil t)
+ (autoload 'projectile-run-subproject "projectile" nil t)
+(autoload 'projectile-run-test-at-point "projectile" "\
+Run the test around point, if any.
+
+The test is located by walking up the buffer's tree-sitter parse
+tree according to the rule for the buffer's major mode in
+`projectile-test-at-point-rules', which also determines the command
+used to run it.  Requires Emacs 29+ built with tree-sitter support
+and a tree-sitter major mode (e.g. `python-ts-mode').
+
+The command runs like `projectile-test-project' does (same working
+directory and buffer-saving behavior), but it is not recorded as the
+project's test command and doesn't touch the command history.  With
+a prefix ARG you can edit the command before it's run.
 
 (fn ARG)" t)
 (autoload 'projectile-repeat-last-command "projectile" "\
@@ -603,7 +631,9 @@ This command will first prompt for the directory the file is in.
 
 (fn &optional DIRECTORY)" t)
 (autoload 'projectile-find-file-in-known-projects "projectile" "\
-Jump to a file in any of the known projects." t)
+Jump to a file in any of the known projects.
+This is `projectile-find-file-in-projects' over every project you have
+ever visited." t)
 (autoload 'projectile-cleanup-known-projects "projectile" "\
 Remove known projects that don't exist anymore." t)
 (defalias 'projectile-forget-zombie-projects #'projectile-cleanup-known-projects "\
@@ -668,6 +698,67 @@ Invokes the command referenced by `projectile-switch-project-action' on
 switch.  With a prefix ARG invokes `projectile-dispatch' instead.
 
 (fn &optional ARG)" t)
+(autoload 'projectile-find-file-in-projects "projectile" "\
+Jump to a file in any of PROJECTS.
+PROMPT overrides the completion prompt.
+
+(fn PROJECTS &optional PROMPT)")
+(autoload 'projectile-search-in-projects "projectile" "\
+Search PROJECTS for a term and review the matches read-only.
+LITERAL non-nil searches for a literal string, otherwise the term is an
+Emacs regexp.  PROMPT overrides the label the term is read with.
+
+This is `projectile-search-review' widened to a group, and that command
+is the single-project case of it: matches from every project land in one
+`*projectile-search*' buffer, grouped by file and named relative to the
+innermost directory containing the group, so each one is labelled with
+the project it came from.  Everything that buffer does - filtering,
+re-search, the hand-off to the replace reviewer - then covers the whole
+group.
+
+Each member of the group is filtered by its own ignore rules, wherever
+you happen to be sitting, and a literal search runs `rg' over each of
+them in turn when ripgrep is available.
+
+(fn PROJECTS &optional LITERAL PROMPT)")
+(autoload 'projectile-switch-to-buffer-in-projects "projectile" "\
+Switch to a buffer belonging to any of PROJECTS.
+PROMPT overrides the completion prompt.  The current buffer is left out
+of the choices, as `projectile-switch-to-buffer' does.
+
+(fn PROJECTS &optional PROMPT)")
+(autoload 'projectile-find-file-in-sibling-projects "projectile" "\
+Jump to a file in the current project or any related to it.
+Related is what `projectile-switch-sibling-project' means by it." t)
+(autoload 'projectile-search-in-sibling-projects "projectile" "\
+Search the current project and the ones related to it, reviewing the matches.
+
+Related is what `projectile-switch-sibling-project' means by it.  With a
+prefix argument REGEXP the search term is an Emacs regexp rather than a
+literal string.
+
+(fn &optional REGEXP)" t)
+(autoload 'projectile-switch-to-buffer-in-sibling-projects "projectile" "\
+Switch to a buffer of the current project or of one related to it.
+Related is what `projectile-switch-sibling-project' means by it." t)
+(autoload 'projectile-multi-occur-in-projects "projectile" "\
+Do a `multi-occur' in the buffers of any of PROJECTS.
+NLINES is the number of context lines `multi-occur' shows.
+
+Note this searches the buffers you have open, not the projects on disk -
+`projectile-search-in-projects' is the one that reads files.
+
+(fn PROJECTS &optional NLINES)")
+(autoload 'projectile-multi-occur-in-sibling-projects "projectile" "\
+Do a `multi-occur' in the buffers of the current project and related ones.
+Related is what `projectile-switch-sibling-project' means by it.  With a
+prefix argument, show NLINES of context.
+
+(fn &optional NLINES)" t)
+(autoload 'projectile-todos-in-sibling-projects "projectile" "\
+Collect TODO-style annotations across the current project and related ones.
+Related is what `projectile-switch-sibling-project' means by it.  See
+`projectile-todos' for what counts as an annotation." t)
 (autoload 'projectile-bookmark-set "projectile" "\
 Set a bookmark named NAME at point, scoped to the current project.
 
@@ -731,17 +822,6 @@ invalidates the file cache.  A project that isn't cached yet is indexed
 with caching switched off and that run is reported as a fresh index.  On
 remote projects indexing and program lookups are skipped rather than
 risking a hang, and the report says so." t)
-(autoload 'projectile-find-changed-file "projectile" "\
-Jump to a file changed in the current project.
-
-That is everything git reports as staged, unstaged or untracked.  With a
-prefix ARG you are asked for a revision to compare against instead - a
-branch, say - and the candidates become everything that differs from it,
-which is the \"what did this branch touch\" list.
-
-Only git projects are supported.
-
-(fn &optional ARG)" t)
 (autoload 'projectile-dashboard "projectile" "\
 Show a dashboard summarising the project around `default-directory'.
 
@@ -843,7 +923,7 @@ Save the session of every open project in one go.
 Every open project tab's window layout and buffers are saved (see
 `projectile-session-save'); a tab whose layout has no serializable buffer
 is skipped.  Unlike autosave, this runs regardless of
-`projectile-session-autosave'.  When called interactively, report how many
+`projectile-session-auto-save'.  When called interactively, report how many
 sessions were saved." t)
 (autoload 'projectile-session-restore-all "projectile" "\
 Reopen every saved project's session into its own tab.
@@ -900,7 +980,7 @@ The mode's hook is called both when the mode is enabled and when it is
 disabled.
 
 (fn &optional ARG)" t)
-(register-definition-prefixes "projectile" '("compilation-find-file-projectile-find-compilation-buffer" "delete-file-projectile-remove-from-cache" "projectile-" "savehist-additional-variables"))
+(register-definition-prefixes "projectile" '("compilation-find-file-projectile-find-compilation-buffer" "delete-file-projectile-remove-from-cache" "projectile-"))
 
 
 ;;; Generated autoloads from projectile-consult.el
