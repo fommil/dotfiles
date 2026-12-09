@@ -232,27 +232,24 @@ Remove entries manually to retract permission.")
 (defun gptel-fommil--buffer-safe-p (buf)
   "Return non-nil if BUF can be read without confirmation.
 A buffer is safe if:
-- its file has a suffix in `gptel-fommil-safe-suffixes', or
+- its file has a suffix in `gptel-fommil-safe-suffixes' (ignoring
+  a trailing .gz), or
 - it is a compilation-mode buffer, or
 - its name is in `gptel-fommil--allowed-buffers'.
 When BUF is a string that doesn't match any buffer, it is treated as a
 file path and checked by suffix."
   (let* ((b (if (stringp buf) (or (get-buffer buf) (find-buffer-visiting buf)) buf))
          (name (and b (buffer-name b)))
-         (file (and b (buffer-file-name b))))
+         (file (if b (buffer-file-name b) buf)))
     (or (member name gptel-fommil--allowed-buffers)
         (and (stringp buf) (member buf gptel-fommil--allowed-buffers))
         (and b (with-current-buffer b
                  (derived-mode-p 'compilation-mode)))
         (and file
-             (let ((ext (file-name-extension file t)))
+             (let* ((file (string-remove-suffix ".gz" file))
+                    (ext (file-name-extension file t)))
                (or (member ext gptel-fommil-safe-suffixes)
-                   (member (file-name-nondirectory file) gptel-fommil-safe-suffixes))))
-        ;; fallback: buf is a string path not yet visiting a buffer
-        (and (stringp buf) (not b)
-             (let ((ext (file-name-extension buf t)))
-               (or (member ext gptel-fommil-safe-suffixes)
-                   (member (file-name-nondirectory buf) gptel-fommil-safe-suffixes)))))))
+                   (member (file-name-nondirectory file) gptel-fommil-safe-suffixes)))))))
 
 ;; could consider persisting this to disk, but perhaps its best to seek explicit permission
 (defun gptel-fommil--approve-buffer (name)
@@ -668,17 +665,17 @@ re-locked after the next `gptel-send' response."
    ;;gptel-default-mode 'org-mode
    gptel-directives
    `((custom . ,(lambda () (with-temp-buffer
-                             (insert (format "The current date and time is %s. The user is %s (%s), who is communicating with you via gptel inside Emacs. Be terse. State facts. Always cite your sources. Always admit when you don't know. Always use tools instead of guessing. You do not have access to the results of a tool call in subsequent messages, so repeat anything that you wish to remember.\n\nRequest context:\n"
-                                             (format-time-string "%Y-%m-%d %H:%M:%S %Z")
-                                             (user-full-name)
-                                             (user-login-name)))
-                             (when (file-exists-p gptel-fommil-memory-file)
-                               (insert-file-contents gptel-fommil-memory-file)
-                               (goto-char (point-max)))
-                             (insert
-                              "\n\nEmacs context:"
-                              (gptel-fommil-emacs-state))
-                             (buffer-string)))))
+                        (insert (format "The current date and time is %s. The user is %s (%s), who is communicating with you via gptel inside Emacs. Be terse. State facts. Always cite your sources. Always admit when you don't know. Always use tools instead of guessing. You do not have access to the results of a tool call in subsequent messages, so repeat anything that you wish to remember.\n\nRequest context:\n"
+                                        (format-time-string "%Y-%m-%d %H:%M:%S %Z")
+                                        (user-full-name)
+                                        (user-login-name)))
+                        (when (file-exists-p gptel-fommil-memory-file)
+                          (insert-file-contents gptel-fommil-memory-file)
+                          (goto-char (point-max)))
+                        (insert
+                         "\n\nEmacs context:"
+                         (gptel-fommil-emacs-state))
+                        (buffer-string)))))
    gptel--system-message (alist-get 'custom gptel-directives)
    gptel-include-tool-results nil
    gptel-use-context 'user
@@ -707,7 +704,9 @@ re-locked after the next `gptel-send' response."
     (if-let ((key (getenv "EXA_API_KEY")))
         `("exa-search"
           :url "https://mcp.exa.ai/mcp?tools=web_search_exa,web_fetch_exa,web_search_advanced_exa"
-          :headers (("x-api-key" . ,key)))
+          ;; getenv returns multibyte, which makes url-http reject
+          ;; requests with non-ASCII bodies (Bug#23750)
+          :headers (("x-api-key" . ,(encode-coding-string key 'utf-8))))
       '("exa-search" :url "https://mcp.exa.ai/mcp"))
     ;;
     ;; or locally hosted, `devx install duckduckgo-mcp-server`
